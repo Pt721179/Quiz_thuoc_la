@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz về tác hại thuốc lá</title>
+  <style>
+    :root{
+      --bg:#f6fbff;
+      --card:#ffffff;
+      --accent:#2b88f0;
+      --accent-2:#7dd3fc;
+      --ok:#16a34a;
+      --bad:#ef4444;
+      --text:#0f172a;
+      --muted:#64748b;
+      --ring: 0 0 0 4px rgba(43,136,240,.15);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      color:var(--text); background: radial-gradient(1200px 600px at 15% -10%, #e0f2fe, transparent),
+                          radial-gradient(900px 500px at 90% 10%, #ffe4e6, transparent),
+                          var(--bg);
+    }
+    .container{max-width:980px;margin:36px auto;padding:0 16px}
+    .card{background:var(--card);border-radius:var(--radius);box-shadow:0 10px 30px rgba(15,23,42,.08);padding:24px}
+    .title{font-size:clamp(22px,4vw,34px);font-weight:800;letter-spacing:.3px;margin:0 0 8px}
+    .subtitle{color:var(--muted);margin:0 0 16px}
+
+    .row{display:grid;gap:16px}
+    @media(min-width:860px){.row{grid-template-columns:1.2fr .8fr}}
+
+    .input{
+      width:100%;padding:14px 16px;border-radius:12px;border:1px solid #e5e7eb;outline:none;font-size:16px;
+    }
+    .input:focus{box-shadow:var(--ring);border-color:#bfdbfe}
+
+    .btn{appearance:none;border:none;background:var(--accent);color:#fff;padding:12px 18px;border-radius:12px;
+         font-weight:700;cursor:pointer;transition:.2s;box-shadow:0 8px 18px rgba(43,136,240,.25)}
+    .btn:hover{transform:translateY(-1px);filter:saturate(1.1)}
+    .btn:disabled{opacity:.6;cursor:not-allowed}
+    .btn.secondary{background:#0ea5e9}
+    .btn.ghost{background:#fff;color:var(--text);border:1px solid #e5e7eb;box-shadow:none}
+
+    .panel{display:none}
+    .panel.active{display:block}
+
+    .q-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+    .progress{font-weight:700;color:var(--accent)}
+
+    .question{font-size:20px;font-weight:700;margin:6px 0 14px}
+
+    .answers{display:grid;gap:10px}
+    .answer-btn{width:100%;text-align:left;border:2px solid #e5e7eb;background:#fff;padding:12px 14px;border-radius:14px;font-weight:600;cursor:pointer}
+    .answer-btn:hover{border-color:#c7d2fe}
+    .answer-btn.correct{border-color:var(--ok);background: #ecfdf5}
+    .answer-btn.wrong{border-color:var(--bad);background:#fef2f2}
+    .answer-btn:disabled{opacity:.9;cursor:not-allowed}
+
+    .feedback{min-height:24px;margin:6px 0 2px;font-weight:700}
+    .feedback.ok{color:var(--ok)}
+    .feedback.bad{color:var(--bad)}
+    .explain{color:var(--muted);margin-top:6px}
+
+    .meta{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:14px}
+    .chip{background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;padding:4px 10px;border-radius:999px;font-weight:700}
+
+    table{width:100%;border-collapse:collapse;border-radius:14px;overflow:hidden}
+    th,td{padding:12px;border-bottom:1px solid #eef2f7;text-align:left}
+    th{background:#f8fafc;color:#0f172a}
+    tr:hover td{background:#f8fafc}
+    .muted{color:var(--muted)}
+
+    .footer{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card" id="app">
+
+      <!-- Panel: Welcome -->
+      <section id="welcome" class="panel active">
+        <h1 class="title">🎯 Quiz về tác hại thuốc lá</h1>
+        <p class="subtitle">Dành cho học sinh THCS–THPT • Giao diện thân thiện • Chấm điểm ngay</p>
+        <div style="display:grid;gap:14px;grid-template-columns:1fr auto;align-items:center">
+          <input id="playerName" class="input" placeholder="Nhập tên người chơi (ví dụ: Minh Anh)" maxlength="30" />
+          <button id="startBtn" class="btn">Bắt đầu</button>
+        </div>
+        <p class="muted" style="margin-top:8px">💡 Mẹo: Có thể chơi nhiều lượt, bảng xếp hạng lưu trên máy bằng LocalStorage.</p>
+      </section>
+
+      <!-- Panel: Quiz -->
+      <section id="quiz" class="panel">
+        <div class="q-head">
+          <div class="progress" id="progress">Câu 1/5</div>
+          <div class="meta"><span class="chip" id="playerBadge">👤</span><span id="timer">00:00</span></div>
+        </div>
+        <div class="question" id="questionText">...</div>
+        <div class="answers" id="answers"></div>
+        <div class="feedback" id="feedback"></div>
+        <div class="explain" id="explain"></div>
+        <div style="margin-top:12px;display:flex;gap:10px">
+          <button id="nextBtn" class="btn secondary" disabled>Câu tiếp theo ▶</button>
+          <button id="retryBtn" class="btn ghost" style="display:none">Làm lại</button>
+        </div>
+      </section>
+
+      <!-- Panel: Result -->
+      <section id="result" class="panel">
+        <h2 class="title" id="resultTitle">Kết quả</h2>
+        <p class="subtitle" id="resultSubtitle"></p>
+        <div class="footer">
+          <button id="playAgain" class="btn">Chơi lại</button>
+          <button id="gotoBoard" class="btn ghost">Xem bảng tổng hợp</button>
+        </div>
+      </section>
+
+      <!-- Panel: Leaderboard -->
+      <section id="board" class="panel">
+        <div class="q-head">
+          <h3 class="title" style="font-size:24px">📊 Bảng tổng hợp kết quả</h3>
+          <div class="meta"><button id="clearBoard" class="btn ghost">Xoá bảng</button></div>
+        </div>
+        <div class="subtitle">Lưu số câu đúng và thời gian trả lời của tất cả người chơi trên thiết bị này.</div>
+        <div class="card" style="padding:0;border-radius:14px">
+          <table id="boardTable" aria-label="Bảng tổng hợp">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Tên</th>
+                <th>Điểm</th>
+                <th>Thời gian</th>
+                <th>Ngày giờ</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="footer">
+          <button class="btn" id="backHome">Về màn hình chính</button>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+<script>
+// ====== DỮ LIỆU CÂU HỎI (5 câu, 4 đáp án) ======
+// Nội dung phù hợp học sinh THCS–THPT, đúng chuyên môn: e-cig không chỉ là hơi nước; HTP vẫn có nicotine; khói thuốc thụ động hại phổi; v.v.
+const QUESTIONS = [
+  {
+    q: "Khói thuốc lá truyền thống chứa gì?",
+    options: [
+      "Chủ yếu là hơi nước nên gần như vô hại",
+      "Hơn 7.000 hoá chất, trong đó có nhiều chất gây ung thư",
+      "Chỉ nicotine tinh khiết, không có chất độc khác",
+      "Chỉ nguy hiểm nếu hút trên 10 năm"
+    ],
+    correct: 1,
+    explain: "Khói thuốc có hơn 7.000 hoá chất; hàng trăm chất độc hại và nhiều chất gây ung thư. Không có mức hút nào là an toàn."
+  },
+  {
+    q: "Phát biểu nào ĐÚNG về thuốc lá điện tử (vape)?",
+    options: [
+      "Chỉ là nước thơm hoá hơi nên không gây nghiện",
+      "An toàn cho học sinh vì không tạo khói",
+      "Có thể chứa nicotine gây nghiện và nhiều chất độc trong aerosol",
+      "Dùng vape là cách cai thuốc chắc chắn thành công"
+    ],
+    correct: 2,
+    explain: "Aerosol của vape có thể chứa nicotine, kim loại nặng, hương liệu độc tế bào. Vape không an toàn cho thanh thiếu niên."
+  },
+  {
+    q: "Thuốc lá nung nóng (HTP) là gì?",
+    options: [
+      "Thiết bị lọc sạch mọi chất độc nên vô hại",
+      "Vẫn dùng lá thuốc được nung để tạo aerosol, còn nicotine và chất độc",
+      "Chỉ là hơi nước giống máy phun sương",
+      "Thiết bị bổ sung vitamin cho người hút"
+    ],
+    correct: 1,
+    explain: "HTP làm nóng điếu thuốc đặc biệt để tạo aerosol có nicotine và chất độc. Không an toàn cho sức khoẻ."
+  },
+  {
+    q: "Tác hại nào có thể gặp ở bạn học bị phơi nhiễm khói thuốc thụ động?",
+    options: [
+      "Không ảnh hưởng gì nếu chỉ hít vài lần",
+      "Ho, khò khè, viêm đường hô hấp và giảm chức năng phổi",
+      "Giúp tăng sức bền khi chơi thể thao",
+      "Giúp tập trung học tốt hơn"
+    ],
+    correct: 1,
+    explain: "Khói thuốc thụ động có thể gây ho, khò khè, viêm phổi, cơn hen và giảm chức năng phổi ở trẻ em, thanh thiếu niên."
+  },
+  {
+    q: "Hành động nào là PHÙ HỢP để phòng tránh thuốc lá trong trường học?",
+    options: [
+      "Thử vape vì nghĩ an toàn hơn",
+      "Tránh khu vực có người hút, nói 'Không' rõ ràng và nhờ người lớn hỗ trợ",
+      "Hít khói một chút cho quen",
+      "Rủ thêm bạn bè cùng thử cho biết"
+    ],
+    correct: 1,
+    explain: "Kỹ năng từ chối, tránh xa khói thuốc/vape và tìm người lớn (thầy cô, phụ huynh) hỗ trợ là lựa chọn đúng."
+  }
+];
+
+// ====== TRẠNG THÁI ======
+let state = {
+  player: "",
+  index: 0,
+  score: 0,
+  startTime: null,
+  timerId: null,
+  finished: false
+};
+
+// ====== TIỆN ÍCH ======
+const $ = (sel) => document.querySelector(sel);
+const pad = (n) => String(n).padStart(2, '0');
+function formatDuration(ms){
+  const total = Math.max(0, Math.round(ms/1000));
+  const m = Math.floor(total/60), s = total%60; return `${pad(m)}:${pad(s)}`;
+}
+
+function showPanel(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ====== KHỞI TẠO & ĐIỀU HƯỚNG ======
+$('#startBtn').addEventListener('click', () => {
+  const name = $('#playerName').value.trim();
+  if(!name){
+    alert('Vui lòng nhập tên người chơi');
+    $('#playerName').focus();
+    return;
+  }
+  state.player = name;
+  $('#playerBadge').textContent = `👤 ${name}`;
+  state.index = 0; state.score = 0; state.finished = false;
+  state.startTime = Date.now();
+  startTimer();
+  renderQuestion();
+  showPanel('quiz');
+});
+
+$('#playAgain').addEventListener('click', () => {
+  showPanel('welcome');
+});
+$('#gotoBoard').addEventListener('click', () => {
+  renderBoard();
+  showPanel('board');
+});
+$('#backHome').addEventListener('click', () => showPanel('welcome'));
+$('#clearBoard').addEventListener('click', () => {
+  if(confirm('Xoá toàn bộ bảng tổng hợp trên thiết bị này?')){
+    localStorage.removeItem('quizBoard');
+    renderBoard();
+  }
+});
+
+// ====== ĐỒNG HỒ ======
+function startTimer(){
+  clearInterval(state.timerId);
+  state.timerId = setInterval(()=>{
+    const ms = Date.now() - state.startTime;
+    $('#timer').textContent = formatDuration(ms);
+  }, 200);
+}
+function stopTimer(){ clearInterval(state.timerId); }
+
+// ====== HIỂN THỊ CÂU HỎI ======
+function renderQuestion(){
+  const total = QUESTIONS.length;
+  const cur = QUESTIONS[state.index];
+  $('#progress').textContent = `Câu ${state.index+1}/${total}`;
+  $('#questionText').textContent = cur.q;
+  $('#feedback').textContent = '';
+  $('#feedback').className = 'feedback';
+  $('#explain').textContent = '';
+  $('#nextBtn').disabled = true;
+  $('#retryBtn').style.display = 'none';
+
+  const answersEl = $('#answers');
+  answersEl.innerHTML = '';
+  cur.options.forEach((opt, i)=>{
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.textContent = opt;
+    btn.addEventListener('click', ()=> handleAnswer(i));
+    answersEl.appendChild(btn);
+  });
+}
+
+function handleAnswer(choice){
+  const cur = QUESTIONS[state.index];
+  const buttons = [...document.querySelectorAll('.answer-btn')];
+  buttons.forEach(b=> b.disabled = true);
+
+  if(choice === cur.correct){
+    state.score++;
+    buttons[choice].classList.add('correct');
+    $('#feedback').textContent = '✅ Chính xác!';
+    $('#feedback').classList.add('ok');
+    $('#explain').textContent = cur.explain;
+  } else {
+    buttons[choice].classList.add('wrong');
+    buttons[cur.correct].classList.add('correct');
+    $('#feedback').textContent = '❌ Chưa đúng. Đáp án đúng được đánh dấu màu xanh.';
+    $('#feedback').classList.add('bad');
+    $('#explain').textContent = cur.explain;
+  }
+
+  $('#nextBtn').disabled = false;
+}
+
+$('#nextBtn').addEventListener('click', () => {
+  if(state.index < QUESTIONS.length - 1){
+    state.index++;
+    renderQuestion();
+  } else {
+    finishQuiz();
+  }
+});
+
+// ====== HOÀN THÀNH ======
+function finishQuiz(){
+  state.finished = true;
+  stopTimer();
+  const durationMs = Date.now() - state.startTime;
+  const duration = formatDuration(durationMs);
+  const total = QUESTIONS.length;
+
+  const title = `🎉 Hoàn thành!`;
+  const subtitle = `${state.player} trả lời đúng ${state.score}/${total} câu trong ${duration}.`;
+  $('#resultTitle').textContent = title;
+  $('#resultSubtitle').textContent = subtitle;
+
+  // Lưu bảng
+  const entry = { name: state.player, score: state.score, total, timeMs: durationMs, time: duration, at: new Date().toLocaleString() };
+  const data = JSON.parse(localStorage.getItem('quizBoard')||'[]');
+  data.push(entry);
+  localStorage.setItem('quizBoard', JSON.stringify(data));
+
+  showPanel('result');
+}
+
+// ====== BẢNG TỔNG HỢP ======
+function renderBoard(){
+  const tbody = document.querySelector('#boardTable tbody');
+  tbody.innerHTML='';
+  const rows = JSON.parse(localStorage.getItem('quizBoard')||'[]')
+    .sort((a,b)=> (b.score - a.score) || (a.timeMs - b.timeMs));
+
+  if(rows.length === 0){
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 5; td.className='muted';
+    td.textContent = 'Chưa có lượt chơi nào. Hãy là người đầu tiên!';
+    tr.appendChild(td); tbody.appendChild(tr); return;
+  }
+
+  rows.forEach((r, idx)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${idx+1}</td>
+      <td>${escapeHtml(r.name)}</td>
+      <td><strong>${r.score}/${r.total}</strong></td>
+      <td>${r.time}</td>
+      <td>${r.at}</td>
+    `;
+    tbody.appendChild(tr);
+  })
+}
+
+function escapeHtml(str){
+  return str.replace(/[&<>"']/g, (c)=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+
+// Khởi tạo nếu vào trực tiếp bảng
+if(location.hash === '#board'){ renderBoard(); showPanel('board'); }
+</script>
+</body>
+</html>
